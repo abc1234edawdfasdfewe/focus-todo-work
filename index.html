@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>高效任务小站</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: #f4f7fb; color: #17223b; }
+    .app { max-width: 900px; margin: 0 auto; padding: 36px 22px 60px; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+    h1 { margin: 0; font-size: clamp(32px, 6vw, 54px); letter-spacing: -0.04em; }
+    .accent { color: #1464e5; }
+    .subtitle { margin: 10px 0 0; font-size: 18px; color: #556074; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+    .stat { padding: 18px; background: #fff; border-radius: 14px; box-shadow: 0 8px 26px #15244212; }
+    .stat span { display: block; font-size: 26px; font-weight: 700; }
+    .stat small { color: #667085; }
+    .panel { margin-top: 24px; background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 18px 50px #15244218; }
+    form { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+    input, select, button { border-radius: 10px; border: 1px solid #d0d7e2; padding: 12px 14px; font-size: 16px; }
+    input, select { background: #fff; }
+    button { border: 0; background: #1464e5; color: #fff; font-weight: 650; cursor: pointer; }
+    button:hover { background: #0f58ca; }
+    ul { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; }
+    li { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #e4e8ef; border-radius: 12px; }
+    li.completed span { color: #8592a6; text-decoration: line-through; }
+    .tag { flex: 0 0 64px; text-align: center; border-radius: 999px; padding: 5px 8px; font-size: 12px; background: #edf3ff; color: #175cd3; }
+    .tag.work { background: #f3e8ff; color: #7a2cd8; }
+    .tag.study { background: #e8fbf2; color: #087443; }
+    .empty { text-align: center; color: #667085; padding: 26px; }
+    @media (max-width: 560px) { form { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } .hero { align-items: flex-start; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <h1>高效任务<span class="accent">小站</span></h1>
+        <p class="subtitle">用三分钟把当天事务整理清楚：记录、分类、完成、复盘。</p>
+      </div>
+    </header>
+    <section class="stats">
+      <div class="stat"><span id="today-count">0</span><small>今日任务</small></div>
+      <div class="stat"><span id="done-count">0</span><small>已完成</small></div>
+      <div class="stat"><span id="progress">0%</span><small>完成度</small></div>
+    </section>
+    <section class="panel">
+      <form id="task-form">
+        <input id="task-input" placeholder="例如：整理项目发布材料" autocomplete="off" required />
+        <button type="submit">添加任务</button>
+      </form>
+      <ul id="task-list"></ul>
+      <p id="empty" class="empty">还没有任务，从最重要的一件事开始。</p>
+    </section>
+  </main>
+  <script>
+    const state = {
+      tasks: [
+        { text: '浏览作品页面并检查交互', category: '工作', done: true },
+        { text: '整理今日待办', category: '生活', done: false }
+      ]
+    };
+    const form = document.querySelector('#task-form');
+    const input = document.querySelector('#task-input');
+    const list = document.querySelector('#task-list');
+    const empty = document.querySelector('#empty');
+
+    function save() { localStorage.setItem('focus-tasks', JSON.stringify(state.tasks)); }
+    function load() {
+      try { state.tasks = JSON.parse(localStorage.getItem('focus-tasks')) || state.tasks; } catch { /* keep defaults */ }
+    }
+    function render() {
+      list.innerHTML = '';
+      state.tasks.forEach((task, index) => {
+        const item = document.createElement('li');
+        item.className = task.done ? 'completed' : '';
+        const tagClass = task.category === '工作' ? 'work' : task.category === '学习' ? 'study' : '';
+        item.innerHTML = `
+          <span class="tag ${tagClass}">${task.category}</span>
+          <span style="flex:1">${task.text}</span>
+          <button data-index="${index}" data-action="toggle">${task.done ? '恢复' : '完成'}</button>
+          <button data-index="${index}" data-action="delete">删除</button>`;
+        list.appendChild(item);
+      });
+      const done = state.tasks.filter(task => task.done).length;
+      document.querySelector('#today-count').textContent = state.tasks.length;
+      document.querySelector('#done-count').textContent = done;
+      document.querySelector('#progress').textContent = state.tasks.length ? Math.round(done / state.tasks.length * 100) + '%' : '0%';
+      empty.hidden = state.tasks.length > 0;
+      save();
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      state.tasks.unshift({ text, category: text.includes('学') ? '学习' : text.includes('会') || text.includes('项目') ? '工作' : '生活', done: false });
+      input.value = '';
+      render();
+    });
+    list.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const index = Number(button.dataset.index);
+      if (button.dataset.action === 'toggle') state.tasks[index].done = !state.tasks[index].done;
+      if (button.dataset.action === 'delete') state.tasks.splice(index, 1);
+      render();
+    });
+    load();
+    render();
+  </script>
+</body>
+</html>

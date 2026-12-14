@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { margin: 0; padding: 26px; width: 1228px; background: #fff; color: #152442; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .box { border: 3px solid #175cd3; border-radius: 18px; padding: 20px; background: #f6faff; }
+    h1 { margin: 0 0 20px; font-size: 32px; }
+    h2 { margin: 0 0 10px; font-size: 20px; color: #175cd3; }
+    p { margin: 0; line-height: 1.7; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 24px; }
+    .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 14px; font-size: 26px; color: #175cd3; }
+    footer { margin-top: 24px; padding: 12px 16px; border-radius: 12px; background: #edf3ff; color: #175cd3; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>高效任务小站系统架构</h1>
+    <p>应用采用原生单页结构，通过“状态—渲染—事件”的闭环保证界面与本地数据一致。</p>
+    <div class="grid">
+      <div class="box"><h2>界面层</h2><p>任务表单、任务列表、统计卡与响应式布局，负责收集输入和展示结果。</p></div>
+      <div class="box"><h2>状态层</h2><p>维护任务数组、完成状态和自动分类结果，作为唯一数据来源。</p></div>
+      <div class="box"><h2>存储层</h2><p>使用 localStorage 序列化任务数据，刷新后恢复当日工作上下文。</p></div>
+    </div>
+    <div class="flow">
+      <span class="box">用户输入</span><span>→</span><span class="box">更新状态</span><span>→</span><span class="box">统一渲染</span>
+    </div>
+    <footer>状态变化统一触发渲染，降低界面不同步风险。</footer>
+  </div>
+</body>
+</html>
